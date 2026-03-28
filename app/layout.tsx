@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { Nav } from "@/components/Nav";
 import { CustomCursor } from "@/components/CustomCursor";
+import { AmbientAudio } from "@/components/AmbientAudio";
 
 const cormorant = Cormorant_Garamond({
   subsets: ["latin"],
@@ -38,6 +39,7 @@ export default function RootLayout({
       <body className="bg-void text-white font-sans antialiased">
         <div className="scroll-progress" style={{ width: "100%" }} />
         <CustomCursor />
+        <AmbientAudio />
         <Nav />
         {children}
       </body>

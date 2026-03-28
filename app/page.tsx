@@ -1,5 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
-import { HeroClient } from "@/components/HeroClient";
+import { HomeClient } from "@/components/HomeClient";
+import type { Series, Photo } from "@/lib/types";
+
+export const revalidate = 60;
 
 const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=2400&q=100&auto=format&fit=crop",
@@ -7,37 +10,45 @@ const FALLBACK_IMAGES = [
   "https://images.unsplash.com/photo-1486718448742-163732cd1544?w=2400&q=100&auto=format&fit=crop",
 ];
 
-export const revalidate = 60;
-
 export default async function HomePage() {
   const supabase = createClient();
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 
-  // Fetch cover images from published series for the hero crossfade
-  const { data: series } = await supabase
+  // Fetch all published series
+  const { data: seriesRaw } = await supabase
     .from("series")
-    .select("id, title, slug, cover_image_id, photos!series_cover_image_id_fkey(storage_path)")
+    .select(`
+      id, title, slug, description, cover_image_id,
+      published, display_order, created_at, updated_at,
+      cover:photos!series_cover_image_id_fkey (
+        id, series_id, storage_path, original_filename,
+        display_order, width, height, uploaded_at
+      )
+    `)
     .eq("published", true)
-    .order("display_order")
-    .limit(4);
+    .order("display_order");
 
-  const heroImages: string[] = [];
+  const series = (seriesRaw ?? []).map((s: any) => ({
+    ...s,
+    cover: Array.isArray(s.cover) ? s.cover[0] ?? null : s.cover ?? null,
+  })) as (Series & { cover: Photo | null })[];
 
-  if (series && series.length > 0) {
-    for (const s of series) {
-      const photo = (s as any).photos;
-      if (photo?.storage_path) {
-        const path = photo.storage_path;
-        heroImages.push(
-          path.startsWith("http")
-            ? `${path}?w=2400&q=100&auto=format&fit=crop`
-            : `${supabaseUrl}/storage/v1/object/public/photos/${path}`
-        );
-      }
-    }
-  }
+  // Hero images — covers of all series
+  const heroImages: string[] = series
+    .map((s) => {
+      if (!s.cover) return null;
+      const path = s.cover.storage_path;
+      return path.startsWith("http")
+        ? `${path}?w=2400&q=100&auto=format&fit=crop`
+        : `${supabaseUrl}/storage/v1/object/public/photos/${path}`;
+    })
+    .filter(Boolean) as string[];
 
-  const images = heroImages.length > 0 ? heroImages : FALLBACK_IMAGES;
-
-  return <HeroClient images={images} />;
+  return (
+    <HomeClient
+      series={series}
+      supabaseUrl={supabaseUrl}
+      heroImages={heroImages.length > 0 ? heroImages : FALLBACK_IMAGES}
+    />
+  );
 }
