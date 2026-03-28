@@ -20,11 +20,11 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: { default: "ISA", template: "%s — ISA" },
-  description: "Photography by Isa.",
+  title: { default: "The World Through Isa's Eyes", template: "%s — Isa" },
+  description: "Photography by Isa — a visual journey through mountains, cities, and everything between.",
   openGraph: {
     type: "website",
-    siteName: "ISA",
+    siteName: "The World Through Isa's Eyes",
   },
 };
 
@@ -36,6 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${cormorant.variable} ${spaceGrotesk.variable}`}>
       <body className="bg-void text-white font-sans antialiased">
+        <div className="scroll-progress" style={{ width: "100%" }} />
         <CustomCursor />
         <Nav />
         {children}
